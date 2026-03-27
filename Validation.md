@@ -1,5 +1,3 @@
-# Validation
-
 BubbleFinder's snarl, superbubble, and ultrabubble algorithms are validated against a brute-force implementation on randomly generated graphs. This page describes how to run these tests.
 
 ---

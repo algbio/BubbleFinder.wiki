@@ -1,5 +1,3 @@
-# Global Usage Flowchart
-
 This flowchart details all execution paths through BubbleFinder, from input parsing to output, for each available command.
 
 ```mermaid
