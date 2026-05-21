@@ -115,13 +115,13 @@ graph LR
   class X1,X2,Y1,Z1,Z2 deg2;
 ```
 
-The core graph only contains graph vertices, drawn as circles. A compressed region is not a new graph vertex: it is an edge label such as `m1`, pointing to a macro record. The edge `u--w` is already part of the core.
+The core graph only contains graph vertices, drawn as circles. A compressed region is not a new graph vertex: it is an edge label such as `m1`, pointing to a macro record. The edge `u--w` is an original edge, so it has no macro record.
 
 ```mermaid
 graph LR
   U((u)) ---|"m1"| V((v))
   V ---|"m3"| W((w))
-  U ---|"core edge"| W
+  U ---|"original edge"| W
 
   classDef core fill:#ffffff,stroke:#111111,stroke-width:2px;
   class U,V,W core;
