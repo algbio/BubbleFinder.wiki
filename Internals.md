@@ -98,7 +98,7 @@ Use the normal output if downstream code needs every adjacent pair explicitly.
 
 ## Compressed SPQR path for snarls
 
-The `snarls` solver works on biconnected blocks and their SPQR trees. Large pangenome blocks often contain long degree-2 regions. SPQR compression keeps those regions as compact macro nodes and builds the SPQR tree on the remaining core graph.
+The `snarls` solver works on biconnected blocks and their SPQR trees. Large pangenome blocks often contain long degree-2 regions. SPQR compression keeps those regions as macro records and builds the SPQR tree on the remaining core graph.
 
 Here is a schematic block before compression. Dark nodes are kept as core nodes because they are branch points. Pale nodes are degree-2 nodes that can be represented by macros.
 
@@ -115,36 +115,35 @@ graph LR
   class X1,X2,Y1,Z1,Z2 deg2;
 ```
 
-The core graph keeps the branch points and replaces contractible regions by macro edges. The edge `u--w` is already part of the core.
+The core graph only contains graph vertices, drawn as circles. A compressed region is not a new graph vertex: it is an edge label such as `m1`, pointing to a macro record. The edge `u--w` is already part of the core.
 
 ```mermaid
 graph LR
-  U((u)) ---|"series macro"| V((v))
-  U ---|"series macro"| V
-  V ---|"series macro"| W((w))
+  U((u)) ---|"m1"| V((v))
+  V ---|"m3"| W((w))
   U ---|"core edge"| W
 
   classDef core fill:#ffffff,stroke:#111111,stroke-width:2px;
   class U,V,W core;
 ```
 
-The macro tree stores what each macro edge represents. A parallel macro groups alternative branches between the same poles; a series macro stores a path through degree-2 nodes.
+The macro tree stores what each macro record means. Its boxes are internal records, not extra vertices in the core graph. A series macro is therefore a record in this tree, not a graph node. A parallel macro groups alternative branches between the same poles; a series macro stores one path through degree-2 nodes.
 
 ```mermaid
 graph TD
-  Root["macro tree for the block"]
-  Puv["parallel macro<br>poles: u, v"]
-  Suv1["series macro<br>u - x1 - x2 - v"]
-  Suv2["series macro<br>u - y1 - v"]
-  Svw["series macro<br>v - z1 - z2 - w"]
+  M1["m1: parallel macro<br>poles: u, v"]
+  M1a["series child<br>u - x1 - x2 - v"]
+  M1b["series child<br>u - y1 - v"]
+  M3["m3: series macro<br>v - z1 - z2 - w"]
 
-  Root --> Puv
-  Root --> Svw
-  Puv --> Suv1
-  Puv --> Suv2
+  M1 --> M1a
+  M1 --> M1b
+
+  classDef macro fill:#f6f6f6,stroke:#666666;
+  class M1,M1a,M1b,M3 macro;
 ```
 
-The `v - z1 - z2 - w` path is independent in this example, so it is represented by its own series macro. In the implementation, macros and core nodes are stored by compact integer IDs; node names are only materialized when output is written.
+The two `u-v` branches are represented by `m1`, whose children are two series records. The `v - z1 - z2 - w` path is independent in this example, so it is represented by `m3`. In the implementation, macros and core nodes are stored by compact integer IDs; node names are only materialized when output is written.
 
 The main `--sp-compress` modes are:
 
