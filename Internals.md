@@ -100,16 +100,51 @@ Use the normal output if downstream code needs every adjacent pair explicitly.
 
 The `snarls` solver works on biconnected blocks and their SPQR trees. Large pangenome blocks often contain long degree-2 regions. SPQR compression keeps those regions as compact macro nodes and builds the SPQR tree on the remaining core graph.
 
+Here is a schematic block before compression. Dark nodes are kept as core nodes because they are branch points. Pale nodes are degree-2 nodes that can be represented by macros.
+
 ```mermaid
-flowchart LR
-  B["Biconnected block"] --> D["Detect contractible degree-2 regions"]
-  D --> M["Macro tree<br>series / parallel macros"]
-  D --> C["Core graph"]
-  C --> T["SPQR tree of the core"]
-  M --> S["Snarl DP"]
-  T --> S
-  S --> O["Snarl output"]
+graph LR
+  U((u)) --- X1((x1)) --- X2((x2)) --- V((v))
+  U --- Y1((y1)) --- V
+  V --- Z1((z1)) --- Z2((z2)) --- W((w))
+  U --- W
+
+  classDef core fill:#ffffff,stroke:#111111,stroke-width:2px;
+  classDef deg2 fill:#eeeeee,stroke:#888888;
+  class U,V,W core;
+  class X1,X2,Y1,Z1,Z2 deg2;
 ```
+
+The core graph keeps the branch points and replaces contractible regions by macro edges. The edge `u--w` is already part of the core.
+
+```mermaid
+graph LR
+  U((u)) ---|"series macro"| V((v))
+  U ---|"series macro"| V
+  V ---|"series macro"| W((w))
+  U ---|"core edge"| W
+
+  classDef core fill:#ffffff,stroke:#111111,stroke-width:2px;
+  class U,V,W core;
+```
+
+The macro tree stores what each macro edge represents. A parallel macro groups alternative branches between the same poles; a series macro stores a path through degree-2 nodes.
+
+```mermaid
+graph TD
+  Root["macro tree for the block"]
+  Puv["parallel macro<br>poles: u, v"]
+  Suv1["series macro<br>u - x1 - x2 - v"]
+  Suv2["series macro<br>u - y1 - v"]
+  Svw["series macro<br>v - z1 - z2 - w"]
+
+  Root --> Puv
+  Root --> Svw
+  Puv --> Suv1
+  Puv --> Suv2
+```
+
+The `v - z1 - z2 - w` path is independent in this example, so it is represented by its own series macro. In the implementation, macros and core nodes are stored by compact integer IDs; node names are only materialized when output is written.
 
 The main `--sp-compress` modes are:
 
@@ -121,16 +156,3 @@ The main `--sp-compress` modes are:
 | `macro-direct` | Use the macro tree and core SPQR tree directly in the snarl solver, avoiding full reconstruction for compressed blocks. |
 
 In `macro-direct`, the solver keeps DP state for both the macro nodes and the core SPQR nodes. If a block has no useful compressed structure, BubbleFinder falls back to the regular SPQR path for that block.
-
-```mermaid
-flowchart TD
-  A["Block graph"] --> B{"--sp-compress mode"}
-  B -->|"off"| F["Full SPQR tree"]
-  B -->|"on"| R["Compressed construction<br>regular SPQR result"]
-  B -->|"instrument"| I["Baseline tree<br>+ compressed timings"]
-  B -->|"macro-direct"| M["Macro tree + core SPQR"]
-  F --> S["Snarl solver"]
-  R --> S
-  I --> S
-  M --> S
-```
