@@ -1,7 +1,5 @@
 This flowchart details all execution paths through BubbleFinder, from input parsing to output, for each available command.
 
-For diagrams of `--compact-output-chains` and `--sp-compress`, see [[Internals#output-chain-compaction]].
-
 ```mermaid
 flowchart TD
   A["Start: ./BubbleFinder COMMAND -g GRAPH -o OUT"] --> A0["Parse options<br>-j THREADS, -T, output flags"]
