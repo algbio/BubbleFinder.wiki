@@ -25,7 +25,7 @@ flowchart TD
   S2b --> S3
   S3 --> S_triv{"-T flag?"}
   S_triv -->|"yes (include trivial)"| S4a["Keep clique-lines"]
-  S_triv -->|"no (default: exclude trivial)"| S4b["Expand cliques to pairs<br>and filter trivial snarls"]
+  S_triv -->|"no (default: exclude trivial)"| S4b["Expand clique lines to bubbles<br>and filter trivial snarls"]
   S4a --> O0
   S4b --> O0
 
@@ -37,7 +37,7 @@ flowchart TD
   SB1 --> SB2["Traverse SPQR trees with DP on skeletons.<br>Enumerate ALL superbubbles<br>on the doubled graph"]
   SB2 --> SB3["Orientation projection.<br>Merge mirror bubbles, drop +/- , sort endpoints"]
   SB3 --> SB_triv{"-T flag?"}
-  SB_triv -->|"yes (include trivial)"| SB4a["Keep all segment ID pairs"]
+  SB_triv -->|"yes (include trivial)"| SB4a["Keep all bubbles"]
   SB_triv -->|"no (default: exclude trivial)"| SB4b["Filter trivial superbubbles"]
   SB4a --> O0
   SB4b --> O0
@@ -46,7 +46,7 @@ flowchart TD
   DSB0 -->|"For each connected component"| DSB1["Compute BC-tree + SPQR trees<br>with the spqr-rust backend"]
   DSB1 --> DSB2["Traverse SPQR trees with DP on skeletons.<br>Enumerate ALL directed superbubbles"]
   DSB2 --> DSB_triv{"-T flag?"}
-  DSB_triv -->|"yes (include trivial)"| DSB3a["Keep all oriented ID pairs"]
+  DSB_triv -->|"yes (include trivial)"| DSB3a["Keep all bubbles"]
   DSB_triv -->|"no (default: exclude trivial)"| DSB3b["Filter trivial superbubbles"]
   DSB3a --> O0
   DSB3b --> O0
@@ -75,10 +75,30 @@ flowchart TD
   US1 --> U_triv
 
   U_triv{"-T flag?"}
-  U_triv -->|"yes (include trivial)"| U5a["Keep all oriented incidence pairs"]
+  U_triv -->|"yes (include trivial)"| U5a["Keep all bubbles"]
   U_triv -->|"no (default: exclude trivial)"| U5b["Filter trivial ultrabubbles"]
   U5a --> O0
   U5b --> O0
+
+  %% D-BUBBLES AND ULTRABUBBLES VIA DOMINATORS
+  G -->|"d-bubbles"| DB_input{"Bidirected GFA / GBZ input?"}
+  U_mode -->|"--d-bubbles"| DB_input
+  DB_input -->|no| DB_fail["Fail: need bidirected GFA or GBZ input"]
+  DB_input -->|yes| DB0["Build doubled directed graph<br>with copies v+ / v-<br>Add artificial source S at graph tips"]
+  DB0 --> DB1["Compress simple paths<br>Split into biconnected blocks"]
+  DB1 --> DB2["Compute block dominator trees<br>with Lengauer-Tarjan<br>Use -j THREADS for parallel blocks"]
+  DB2 --> DB3["Restore paths and assemble<br>the source dominator tree"]
+  DB3 --> DB4["Find reciprocal immediate dominators<br>Use sign reversal for postdominance"]
+  DB4 --> DB5["Keep bubbles on tip-to-tip walks<br>Warn if coverage is partial"]
+  DB5 --> DB_filter{"ultrabubbles --d-bubbles?"}
+  DB_filter -->|yes| DB_ub["Filter candidates<br>to keep only ultrabubbles"]
+  DB_filter -->|no| DB_triv
+  DB_ub --> DB_triv{"-T flag?"}
+  DB_triv -->|"yes (include trivial)"| DB_all["Keep all bubbles"]
+  DB_triv -->|"no (default: exclude trivial)"| DB_nontriv["Keep bubbles with an internal node"]
+  DB_all --> DB_out["Write N and one bubble per line<br>Two signed endpoints per bubble"]
+  DB_nontriv --> DB_out
+  DB_out --> End
 
   %% SPQR-TREE OUTPUT
   G -->|spqr-tree| P0{"GFA / GBZ input?"}
@@ -89,7 +109,7 @@ flowchart TD
 
   %% COMMON OUTPUT
   O0{"--compact-output-chains?"}
-  O0 -->|yes| O1["Compact consecutive output pairs<br>into maximal chains"]
+  O0 -->|yes| O1["Compact consecutive bubbles<br>into maximal chains"]
   O0 -->|no| O2["Write N + result lines to OUT"]
   O1 --> O2
   O2 --> End["Done"]
